@@ -839,6 +839,22 @@
   }
 
   .form-submit:hover { background: var(--yellow-dark); }
+  .form-submit:disabled { opacity: 0.6; cursor: default; }
+
+  .form-status {
+    display: none;
+    margin-top: 20px;
+    padding: 14px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.7;
+    color: var(--black);
+    border-left: 3px solid var(--yellow-dark);
+    background: rgba(232,197,71,0.12);
+  }
+  .form-status.show { display: block; }
+  .form-status.error { border-left-color: #b3261e; background: rgba(179,38,30,0.08); }
+  .form-status a { color: inherit; }
 
   /* ── FOOTER ── */
   footer {
@@ -896,6 +912,68 @@
     .contact-left, .contact-right { padding: 56px 28px; }
     footer { flex-direction: column; gap: 20px; text-align: center; padding: 36px 28px; }
   }
+
+  /* ── MOBILE NAV (hamburger) ── */
+  .nav-toggle { display: none; }
+
+  @media (max-width: 900px) {
+    .nav-cta { margin-left: auto; }
+
+    .nav-toggle {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 5px;
+      width: 44px;
+      height: 44px;
+      margin: -6px -10px -6px 8px;
+      padding: 0;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .nav-toggle:focus-visible,
+    .nav-links a:focus-visible {
+      outline: 2px solid var(--yellow-dark);
+      outline-offset: 2px;
+    }
+
+    .nav-toggle-bar {
+      display: block;
+      width: 22px;
+      height: 2px;
+      background: var(--black);
+      transition: transform 0.25s, opacity 0.2s;
+    }
+
+    .nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(2) { opacity: 0; }
+    .nav-toggle[aria-expanded="true"] .nav-toggle-bar:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+
+    .nav-links.open {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--white);
+      border-bottom: 1px solid rgba(17,17,17,0.08);
+      padding: 8px 24px 16px;
+    }
+
+    .nav-links.open li { border-bottom: 1px solid rgba(17,17,17,0.06); }
+    .nav-links.open li:last-child { border-bottom: none; }
+
+    .nav-links.open a {
+      display: block;
+      padding: 16px 0;
+    }
+  }
 </style>
 </head>
 <body>
@@ -911,7 +989,7 @@
       <span class="logo-bottom">TEENS<span>.</span></span>
     </div>
   </a>
-  <ul class="nav-links">
+  <ul class="nav-links" id="nav-menu">
     <li><a href="#about">About</a></li>
     <li><a href="#services">Services</a></li>
     <li><a href="#shop">Shop</a></li>
@@ -919,6 +997,11 @@
     <li><a href="#contact">Contact</a></li>
   </ul>
   <a href="#shop" class="nav-cta">Shop Now</a>
+  <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-menu">
+    <span class="nav-toggle-bar"></span>
+    <span class="nav-toggle-bar"></span>
+    <span class="nav-toggle-bar"></span>
+  </button>
 </nav>
 
 <!-- CREDIBILITY BAR -->
@@ -1162,18 +1245,19 @@
   </div>
   <div class="contact-right">
     <div class="section-tag reveal">Send a Message</div>
-    <form action="https://formspree.io/f/YOUR_FORM_ID" method="POST">
+    <form id="contact-form" action="https://formspree.io/f/mzerlwkv" method="POST">
+      <input type="hidden" name="_subject" value="New message from the Work Ready Teens website">
       <div class="form-group">
-        <label class="form-label">Your Name</label>
-        <input type="text" name="name" class="form-input" required>
+        <label class="form-label" for="cf-name">Your Name</label>
+        <input type="text" id="cf-name" name="name" class="form-input" required>
       </div>
       <div class="form-group">
-        <label class="form-label">Email Address</label>
-        <input type="email" name="email" class="form-input" required>
+        <label class="form-label" for="cf-email">Email Address</label>
+        <input type="email" id="cf-email" name="email" class="form-input" required>
       </div>
       <div class="form-group">
-        <label class="form-label">I am a...</label>
-        <select name="type" class="form-input">
+        <label class="form-label" for="cf-role">I am a...</label>
+        <select id="cf-role" name="role" class="form-input">
           <option value="">Select one</option>
           <option>Parent</option>
           <option>Student</option>
@@ -1182,10 +1266,11 @@
         </select>
       </div>
       <div class="form-group">
-        <label class="form-label">Message</label>
-        <textarea name="message" class="form-input form-textarea" required></textarea>
+        <label class="form-label" for="cf-message">Message</label>
+        <textarea id="cf-message" name="message" class="form-input form-textarea" required></textarea>
       </div>
       <button type="submit" class="form-submit">Send Message &rarr;</button>
+      <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
     </form>
   </div>
 </section>
@@ -1224,6 +1309,84 @@
   }, { threshold: 0.1 });
 
   document.querySelectorAll(".reveal").forEach(el => observer.observe(el));
+
+  // Contact form (Formspree)
+  const contactForm = document.getElementById("contact-form");
+  const formStatus = document.getElementById("form-status");
+  if (contactForm) {
+    contactForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = contactForm.querySelector(".form-submit");
+      const btnText = btn.innerHTML;
+      btn.disabled = true;
+      btn.textContent = "Sending...";
+      formStatus.className = "form-status";
+      try {
+        const res = await fetch(contactForm.action, {
+          method: "POST",
+          body: new FormData(contactForm),
+          headers: { "Accept": "application/json" }
+        });
+        if (res.ok) {
+          contactForm.reset();
+          formStatus.textContent = "Thanks for getting in touch! Your message has been sent and we'll reply to you by email as soon as we can.";
+          formStatus.className = "form-status show";
+        } else {
+          throw new Error("Submission failed");
+        }
+      } catch (err) {
+        formStatus.innerHTML = 'Sorry, something went wrong and your message wasn\'t sent. Please try again, or email us directly at <a href="mailto:admin@workreadyteens.com.au">admin@workreadyteens.com.au</a>.';
+        formStatus.className = "form-status show error";
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = btnText;
+      }
+    });
+  }
+</script>
+
+<script>
+  // Mobile navigation menu
+  (function () {
+    var toggle = document.getElementById("nav-toggle");
+    var menu = document.getElementById("nav-menu");
+    if (!toggle || !menu) return;
+
+    function setOpen(open) {
+      menu.classList.toggle("open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      toggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    }
+
+    toggle.addEventListener("click", function () {
+      setOpen(toggle.getAttribute("aria-expanded") !== "true");
+    });
+
+    // Close when a link is selected (menu links and the Shop Now button)
+    document.querySelectorAll("nav a").forEach(function (a) {
+      a.addEventListener("click", function () { setOpen(false); });
+    });
+
+    // Close when tapping/clicking outside the nav
+    document.addEventListener("pointerdown", function (e) {
+      if (toggle.getAttribute("aria-expanded") === "true" && !e.target.closest("nav")) {
+        setOpen(false);
+      }
+    });
+
+    // Close with Escape and return focus to the button
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+
+    // Reset if the window is widened to the desktop layout
+    window.addEventListener("resize", function () {
+      if (window.innerWidth > 900) setOpen(false);
+    });
+  })();
 </script>
 </body>
 </html>
